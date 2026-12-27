@@ -10,7 +10,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid #1c62d6;outline-offset:2px}
 #app{max-width:430px;height:100%;margin:auto;background:#fff;display:flex;flex-direction:column;overflow:hidden}
 .top{display:flex;justify-content:space-between;align-items:center;padding:16px 18px 6px;flex-wrap:wrap;gap:0 10px}
-h1{font-size:20px;margin:0}.top small{font-size:13px;color:var(--sub)}#note{margin:8px 0 0;text-align:center;font-size:13px;color:var(--sub)}
+h1{font-size:20px;margin:0}#note{margin:8px 0 0;text-align:center;font-size:13px;color:var(--sub)}
 #form{flex:1;overflow-y:auto;padding:0 18px 20px}
 h2{font-size:16px;margin:20px 0 8px}h2 span{font-weight:400;font-size:13px;color:var(--sub);margin-left:6px}
 .seg{display:flex;border-bottom:1px solid var(--line);margin-bottom:12px}
@@ -37,7 +37,7 @@ input{width:100%;height:50px;border:1.5px solid var(--line);border-radius:12px;p
 #send:disabled{background:#ebebeb;color:#595959;cursor:default}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body><div id="app">
-<div class="top"><h1>見学の申込み</h1><small>見学だけでもOK・履歴書不要</small></div>
+<div class="top"><h1>見学の申込み</h1></div>
 <div id="form">
 <h2>見学したい店舗</h2><div class="seg" id="areas"></div><div class="shops" id="shops"></div>
 <h2>見学希望日時<span>第1希望だけでもOK</span></h2><div id="slots"></div>
@@ -102,5 +102,5 @@ const note=()=>{$('note').textContent=auto?'押すと、そのままトークに
 draw();
 if(LIFF_ID&&new URLSearchParams(location.search).has('liff'))ready=(async()=>{try{
  await new Promise((ok,ng)=>{const e=document.createElement('script');e.src='https://static.line-scdn.net/liff/edge/2/sdk.js';e.onload=ok;e.onerror=ng;setTimeout(ng,8000);document.head.append(e)});
- await liff.init({liffId:LIFF_ID});auto=liff.isInClient();if(auto)document.querySelector('h1').hidden=true;start();draw();note()}catch(e){console.error(e)}})();
+ await liff.init({liffId:LIFF_ID});auto=liff.isInClient();if(auto)document.querySelector('.top').style.display='none';start();draw();note()}catch(e){console.error(e)}})();
 }</script></body></html>
