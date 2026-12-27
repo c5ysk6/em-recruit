@@ -46,6 +46,9 @@ input{width:100%;height:50px;border:1.5px solid var(--line);border-radius:12px;p
 <div class="foot"><button id="send" disabled></button><p id="note">トークに戻ったら、送信ボタンを押すと完了です</p></div></div>
 <script>{
 const OA='@455klpzl';
+// LIFF：トークの上に重ねて開き、押すと自動でトークに送る形。エンドポイントURLは末尾に ?liff=1 を付けて登録する。
+// ?liff=1 なしで開いたとき・LIFFが使えないときは、文章入りのトークを開く形（送信ボタンは応募者が押す）で動く
+const LIFF_ID='2013451851-b8CR7g4H';let auto=false,ready=Promise.resolve();
 const $=i=>document.getElementById(i),A={東京:['渋谷店','新宿店','池袋西口店','池袋東口店','吉祥寺南口店','吉祥寺北口店','上野店','北千住店'],神奈川:['藤沢店'],福岡:['博多店','天神大名店'],沖縄:['那覇新都心店']};
 // 店舗写真：`店舗写真/` フォルダから `写真反映.py` が自動で書き込む（手で直さない）。[画像名, 1] の1は完成予想図＝「イメージ」と表示。無い店はロゴ
 const PHOTO=/*写真*/{"渋谷店":["982bb65e0b4e"],"新宿店":["905a8f195675"],"池袋西口店":["dc67b4a8efd4"],"池袋東口店":["694c518aa4a1"],"吉祥寺南口店":["31c813529210"],"吉祥寺北口店":["c083e5ec1703"],"上野店":["605e4ed53ee6"],"北千住店":["a2a25df74519"],"藤沢店":["d748d7d3386b"],"博多店":["9a14efa72ced"],"那覇新都心店":["51740c977636"]}/*写真ここまで*/;
@@ -57,7 +60,7 @@ const base=d=>{const y=d.getFullYear(),m=d.getMonth()+1,n=d.getDate(),k=y-1980,e
 const holiday=d=>{if(base(d))return true;for(let q=add(d,-1);base(q);q=add(q,-1))if(q.getDay()===0)return true;return d.getDay()!==0&&base(add(d,-1))&&base(add(d,1))};
 const D=[...Array(21)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()+i+1);return{l:`${d.getMonth()+1}/${d.getDate()}`,w:d.getDay(),h:holiday(d)}});
 const zero=()=>({area:'東京',shop:'',when:[0,1,2].map(()=>({d:'',a:'',z:''})),role:''});let s=zero();
-const start={kanagawa:'神奈川',fukuoka:'福岡',okinawa:'沖縄'}[location.hash.slice(1)];if(start)s.area=start; // #kanagawa / #fukuoka / #okinawa で開くと、そのエリアの店舗から始まる
+const start=()=>{const a={kanagawa:'神奈川',fukuoka:'福岡',okinawa:'沖縄'}[location.hash.slice(1)];if(a&&!s.shop)s.area=a};start(); // #kanagawa / #fukuoka / #okinawa で開くと、そのエリアの店舗から始まる
 const day=i=>`${D[i].l}(${W[D[i].w]}${D[i].h?'祝':''})`,ok=w=>w.d!==''&&w.a!=='',hm=m=>`${m/60|0}:${m%60?'30':'00'}`,when=w=>`${day(w.d)} ${hm(w.a)}${w.z===''?'以降':'〜'+hm(w.z)}`;
 // 営業時間：10:00〜22:00、日曜は21:00、祝日は20:00まで。見学は30分なので、開始は閉店30分前まで、終了は閉店まで
 const OPEN=600,VISIT=30,close=w=>w.d===''?1320:D[w.d].h?1200:D[w.d].w===0?1260:1320;
@@ -75,7 +78,7 @@ function draw(){
   set('z',w.a===''?'何時まで':'指定なし',w.a===''?[]:range(w.a+VISIT,close(w)),w.z).disabled=w.a===''});
  $('roles').innerHTML=R.map(r=>b('role',r,r,s.role===r)).join('');check()}
 function check(){const miss=s.when.findIndex((q,i)=>!ok(q)&&(i===0||q.d!==''||q.a!=='')); // 第2・第3は空でよい。途中まで選んだ枠だけ止める
- const m=!s.shop?'店舗を選んでください':miss>=0?`第${miss+1}希望の${s.when[miss].d===''?'日にち':'時間'}を選んでください`:!s.role?'職種を選んでください':!$('nm').value.trim()?'お名前を入れてください':'';$('send').disabled=!!m;$('send').textContent=m||'LINEで送る'}
+ const m=!s.shop?'店舗を選んでください':miss>=0?`第${miss+1}希望の${s.when[miss].d===''?'日にち':'時間'}を選んでください`:!s.role?'職種を選んでください':!$('nm').value.trim()?'お名前を入れてください':'';$('send').disabled=!!m;$('send').textContent=m||(auto?'この内容で送る':'LINEで送る')}
 $('form').onclick=e=>{const q=e.target.closest('[data-k]');if(!q)return;const{k,v}=q.dataset;
  if(k==='area')s.area=v;if(k==='shop')s.shop=v;if(k==='role')s.role=v;draw();
  [...$('form').querySelectorAll('[data-k]')].find(n=>n.dataset.k===k&&n.dataset.v===v)?.focus({preventScroll:true})};
@@ -84,6 +87,13 @@ $('slots').onchange=e=>{const f=e.target.id[0],w=s.when[+e.target.id[1]];w[f]=e.
  if(w.a!==''&&w.a>close(w)-VISIT)w.a='';if(w.a===''||(w.z!==''&&(w.z<=w.a||w.z>close(w))))w.z='';draw()};
 $('nm').oninput=check;
 const text=()=>`【見学希望】\n店舗：${s.shop}\n${s.when.filter(ok).map((w,i)=>`第${i+1}希望：${when(w)}`).join('\n')}\n職種：${s.role}\n名前：${$('nm').value.trim()}`;
-$('send').onclick=()=>{location.href=`https://line.me/R/oaMessage/${encodeURIComponent(OA)}/?${encodeURIComponent(text())}`};
+const open=()=>{location.href=`https://line.me/R/oaMessage/${encodeURIComponent(OA)}/?${encodeURIComponent(text())}`};
+let busy=false;$('send').onclick=async()=>{if(busy)return;busy=true;$('send').textContent='送信中…';
+ try{await ready;if(!auto)return open();await liff.sendMessages([{type:'text',text:text()}]);liff.closeWindow()}
+ catch(e){console.error(e);auto=false;note();open()}finally{busy=false;check()}};
+const note=()=>{$('note').textContent=auto?'押すと、そのままトークに届きます':'トークに戻ったら、送信ボタンを押すと完了です'};
 draw();
+if(LIFF_ID&&new URLSearchParams(location.search).has('liff'))ready=(async()=>{try{
+ await new Promise((ok,ng)=>{const e=document.createElement('script');e.src='https://static.line-scdn.net/liff/edge/2/sdk.js';e.onload=ok;e.onerror=ng;setTimeout(ng,8000);document.head.append(e)});
+ await liff.init({liffId:LIFF_ID});auto=liff.isInClient();if(auto)document.querySelector('h1').hidden=true;start();draw();note()}catch(e){console.error(e)}})();
 }</script></body></html>
