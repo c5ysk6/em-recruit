@@ -31,6 +31,7 @@ h2{font-size:16px;margin:20px 0 8px}h2 span{font-weight:400;font-size:13px;color
 select{width:100%;height:50px;border:1.5px solid var(--line);border-radius:12px;padding:0 8px;background:#fff;color:var(--ink);font:inherit;font-size:16px;text-align:center;text-align-last:center;appearance:none;-webkit-appearance:none;cursor:pointer}
 select.on{border-color:var(--ink);font-weight:700}select:disabled{opacity:.45;cursor:default}
 input{width:100%;height:50px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;font-size:16px;background:#fff}
+.who{display:grid;grid-template-columns:1fr 96px;gap:10px}
 .foot{padding:10px 18px 16px;border-top:1px solid var(--line)}
 #send{width:100%;min-height:52px;border:0;border-radius:12px;background:var(--g);color:#fff;font-weight:700}
 #send:disabled{background:#ebebeb;color:#595959;cursor:default}
@@ -41,7 +42,7 @@ input{width:100%;height:50px;border:1.5px solid var(--line);border-radius:12px;p
 <h2>見学したい店舗</h2><div class="seg" id="areas"></div><div class="shops" id="shops"></div>
 <h2>見学希望日時<span>第1希望だけでもOK</span></h2><div id="slots"></div>
 <h2>職種</h2><div class="two" id="roles"></div>
-<h2><label for="nm">お名前</label></h2><input id="nm" autocomplete="name" placeholder="山田 太郎">
+<div class="who"><div><h2><label for="nm">お名前</label></h2><input id="nm" autocomplete="name" placeholder="山田 太郎"></div><div><h2><label for="ag">年齢</label></h2><input id="ag" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="25"></div></div>
 </div>
 <div class="foot"><button id="send" disabled></button><p id="note">トークに戻ったら、送信ボタンを押すと完了です</p></div></div>
 <script>{
@@ -81,16 +82,18 @@ function draw(){
   set('d','日にち',D.map((_,k)=>[k,day(k)]),w.d);set('a','何時から',range(OPEN,close(w)-VISIT),w.a);
   set('z',w.a===''?'何時まで':'指定なし',w.a===''?[]:range(w.a+VISIT,close(w)),w.z).disabled=w.a===''});
  $('roles').innerHTML=R.map(r=>b('role',r,r,s.role===r)).join('');check()}
+// 年齢は15〜99。全角の数字や「25歳」でも受ける
+const age=()=>{const n=+$('ag').value.normalize('NFKC').replace(/[\s歳才]/g,'');return n>=15&&n<=99&&Number.isInteger(n)?n:0};
 function check(){const miss=s.when.findIndex((q,i)=>!ok(q)&&(i===0||q.d!==''||q.a!=='')); // 第2・第3は空でよい。途中まで選んだ枠だけ止める
- const m=!s.shop?'店舗を選んでください':miss>=0?`第${miss+1}希望の${s.when[miss].d===''?'日にち':'時間'}を選んでください`:!s.role?'職種を選んでください':!$('nm').value.trim()?'お名前を入れてください':'';$('send').disabled=!!m;$('send').textContent=m||(auto?'この内容で送る':'LINEで送る')}
+ const m=!s.shop?'店舗を選んでください':miss>=0?`第${miss+1}希望の${s.when[miss].d===''?'日にち':'時間'}を選んでください`:!s.role?'職種を選んでください':!$('nm').value.trim()?'お名前を入れてください':!age()?'年齢を入れてください':'';$('send').disabled=!!m;$('send').textContent=m||(auto?'この内容で送る':'LINEで送る')}
 $('form').onclick=e=>{const q=e.target.closest('[data-k]');if(!q)return;const{k,v}=q.dataset;
  if(k==='area')s.area=v;if(k==='shop')s.shop=v;if(k==='role')s.role=v;draw();
  [...$('form').querySelectorAll('[data-k]')].find(n=>n.dataset.k===k&&n.dataset.v===v)?.focus({preventScroll:true})};
 $('slots').onchange=e=>{const f=e.target.id[0],w=s.when[+e.target.id[1]];w[f]=e.target.value===''?'':+e.target.value;
  if(f==='d'&&w.d==='')w.a=w.z=''; // 日にちを消したら、その希望ごと取り消し
  if(w.a!==''&&w.a>close(w)-VISIT)w.a='';if(w.a===''||(w.z!==''&&(w.z<=w.a||w.z>close(w))))w.z='';draw()};
-$('nm').oninput=check;
-const text=()=>`【見学希望】\n店舗：${s.shop}\n${s.when.filter(ok).map((w,i)=>`第${i+1}希望：${when(w)}`).join('\n')}\n職種：${s.role}\n名前：${$('nm').value.trim()}`;
+$('nm').oninput=$('ag').oninput=check;
+const text=()=>`【見学希望】\n店舗：${s.shop}\n${s.when.filter(ok).map((w,i)=>`第${i+1}希望：${when(w)}`).join('\n')}\n職種：${s.role}\n名前：${$('nm').value.trim()}\n年齢：${age()}歳`;
 const open=()=>{location.href=`https://line.me/R/oaMessage/${encodeURIComponent(OA)}/?${encodeURIComponent(text())}`};
 let busy=false;$('send').onclick=async()=>{if(busy)return;busy=true;$('send').textContent='送信中…';
  try{await ready;if(!auto)return open();await liff.sendMessages([{type:'text',text:text()}]);liff.closeWindow()}
