@@ -1,0 +1,26 @@
+[
+ {
+  "name": "東京",
+  "hash": "",
+  "count": 8,
+  "image": "img/982bb65e0b4e.jpg"
+ },
+ {
+  "name": "神奈川",
+  "hash": "kanagawa",
+  "count": 1,
+  "image": "img/d748d7d3386b.jpg"
+ },
+ {
+  "name": "福岡",
+  "hash": "fukuoka",
+  "count": 2,
+  "image": "img/9a14efa72ced.jpg"
+ },
+ {
+  "name": "沖縄",
+  "hash": "okinawa",
+  "count": 1,
+  "image": "img/51740c977636.jpg"
+ }
+]
