@@ -12,7 +12,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .top{display:flex;justify-content:space-between;align-items:center;padding:16px 18px 6px;flex-wrap:wrap;gap:0 10px}
 h1{font-size:20px;margin:0}#note{margin:8px 0 0;text-align:center;font-size:13px;color:var(--sub)}
 #form{flex:1;overflow-y:auto;padding:0 18px 20px}
-h2{font-size:16px;margin:20px 0 8px}h2 span{font-weight:400;font-size:13px;color:var(--sub);margin-left:6px}
+#move{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:#f4f4f4;font-size:14px}#move b{display:block}
+h2 b{font-weight:inherit}h2{font-size:16px;margin:20px 0 8px}h2 span{font-weight:400;font-size:13px;color:var(--sub);margin-left:6px}
 .seg{display:flex;border-bottom:1px solid var(--line);margin-bottom:12px}
 .seg button{flex:1;min-height:44px;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:none;color:var(--sub)}
 .seg [aria-pressed=true]{border-color:var(--ink);color:var(--ink);font-weight:700}
@@ -40,7 +41,8 @@ input{width:100%;height:50px;border:1.5px solid var(--line);border-radius:12px;p
 <div class="top"><h1>見学の申込み</h1></div>
 <div id="form">
 <h2>見学したい店舗</h2><div class="seg" id="areas"></div><div class="shops" id="shops"></div>
-<h2>見学希望日時<span>第1希望だけでもOK</span></h2><div id="slots"></div>
+<p id="move" role="status" hidden><b>渋谷店は1月下旬に移転オープン予定です</b>それまでは面談のみのご案内になります。お店の見学は、オープン後にご案内しますね◎</p>
+<h2><b id="wh">見学希望日時</b><span>第1希望だけでもOK</span></h2><div id="slots"></div>
 <h2>職種</h2><div class="two" id="roles"></div>
 <div class="who"><div><h2><label for="nm">お名前</label></h2><input id="nm" autocomplete="name" placeholder="山田 太郎"></div><div><h2><label for="ag">年齢</label></h2><select id="ag"></select></div></div>
 </div>
@@ -53,6 +55,8 @@ const LIFF_ID='2013451851-b8CR7g4H';let auto=false,ready=Promise.resolve();
 const $=i=>document.getElementById(i),A={東京:['渋谷店','新宿店','池袋西口店','池袋東口店','吉祥寺南口店','吉祥寺北口店','上野店','北千住店'],神奈川:['藤沢店'],福岡:['博多店','天神大名店'],沖縄:['那覇新都心店']};
 // 店舗写真：`店舗写真/` フォルダから `写真反映.py` が自動で書き込む（手で直さない）。[画像名, 1] の1は完成予想図＝「イメージ」と表示。無い店はロゴ
 const PHOTO=/*写真*/{"渋谷店":["982bb65e0b4e"],"新宿店":["905a8f195675"],"池袋西口店":["dc67b4a8efd4"],"池袋東口店":["694c518aa4a1"],"吉祥寺南口店":["31c813529210"],"吉祥寺北口店":["c083e5ec1703"],"上野店":["605e4ed53ee6"],"北千住店":["a2a25df74519"],"藤沢店":["d748d7d3386b"],"博多店":["9a14efa72ced"],"天神大名店":["558982e63b86"],"那覇新都心店":["51740c977636"]}/*写真ここまで*/;
+// 移転準備中の店：移転オープンの日（年, 月-1, 日）より前は面談だけを受け、その日以降は選べない。移転したら空の {} に戻す（見学予定表の MOVING も）
+const MOVE={渋谷店:new Date(2027,0,23)};
 const R=['スタイリスト','アシスタント'],W='日月火水木金土';
 // 祝日の自動判定（固定日・第n月曜・春分秋分・振替休日・国民の休日）
 const add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
@@ -63,7 +67,8 @@ const holiday=d=>{if(base(d))return true;for(let q=add(d,-1);base(q);q=add(q,-1)
 const OFF=['1/1','1/2','1/3'];
 // 早く閉まる日（毎年）。月/日と閉店の時
 const EARLY={'12/31':18};
-const D=[...Array(21)].map((_,i)=>{const d=add(new Date(),i+1);return{l:`${d.getMonth()+1}/${d.getDate()}`,w:d.getDay(),h:holiday(d)}}).filter(d=>!OFF.includes(d.l));
+const D=[...Array(21)].map((_,i)=>{const d=add(new Date(),i+1);return{l:`${d.getMonth()+1}/${d.getDate()}`,w:d.getDay(),h:holiday(d),t:d}}).filter(d=>!OFF.includes(d.l));
+const can=k=>!MOVE[s.shop]||D[k].t<MOVE[s.shop];
 const zero=()=>({area:'東京',shop:'',when:[0,1,2].map(()=>({d:'',a:'',z:''})),role:''});let s=zero();
 const start=()=>{const a={kanagawa:'神奈川',fukuoka:'福岡',okinawa:'沖縄'}[location.hash.slice(1)];if(a&&!s.shop)s.area=a};start(); // #kanagawa / #fukuoka / #okinawa で開くと、そのエリアの店舗から始まる
 const day=i=>`${D[i].l}(${W[D[i].w]}${D[i].h?'祝':''})`,ok=w=>w.d!==''&&w.a!=='',hm=m=>`${m/60|0}:${m%60?'30':'00'}`,when=w=>`${day(w.d)} ${hm(w.a)}${w.z===''?'以降':'〜'+hm(w.z)}`;
@@ -73,13 +78,13 @@ const range=(a,z)=>{const r=[];for(let m=a;m<=z;m+=30)r.push([m,hm(m)]);return r
 const b=(k,v,t,on,c='c')=>`<button class="${c}" data-k="${k}" data-v="${v}" aria-pressed="${!!on}">${t}</button>`;
 $('slots').innerHTML=[0,1,2].map(i=>`<div><label for="d${i}">第${i+1}希望${i?'<span>（任意）</span>':''}</label><div class="row"><select id="d${i}"></select><select id="a${i}" aria-label="第${i+1}希望 何時から"></select>〜<select id="z${i}" aria-label="第${i+1}希望 何時まで"></select></div></div>`).join('');
 // 写真は作り直すとちらつくので、エリアが変わったときだけ描き直し、選択は印だけ変える
-let shown='';function shops(){const e=$('shops');if(shown!==s.area){shown=s.area;e.className='shops'+(A[s.area].length<3?' few':'');e.innerHTML=A[s.area].map(v=>b('shop',v,`<img src="img/${(PHOTO[v]||['logo'])[0]}.jpg" alt="" width="480" height="360">${(PHOTO[v]||[])[1]?'<i>イメージ</i>':''}<b>${v}</b>`,false,'shop')).join('')}
+let shown='';function shops(){const e=$('shops');if(shown!==s.area){shown=s.area;e.className='shops'+(A[s.area].length<3?' few':'');e.innerHTML=A[s.area].map(v=>b('shop',v,`<img src="img/${(PHOTO[v]||['logo'])[0]}.jpg" alt="" width="480" height="360">${MOVE[v]?'<i>面談のみ</i>':(PHOTO[v]||[])[1]?'<i>イメージ</i>':''}<b>${v}</b>`,false,'shop')).join('')}
  [...e.children].forEach(n=>n.setAttribute('aria-pressed',n.dataset.v===s.shop))}
 function draw(){
  $('areas').innerHTML=Object.keys(A).map(a=>{return b('area',a,a+(A[a].includes(s.shop)?' ✓':''),s.area===a,'')}).join('');
- shops();
+ shops();$('move').hidden=!MOVE[s.shop];$('wh').textContent=MOVE[s.shop]?'面談希望日時':'見学希望日時';
  s.when.forEach((w,i)=>{const set=(id,ph,o,v)=>{const e=$(id+i);e.innerHTML=[['',ph],...o].map(([k,t])=>`<option value="${k}">${t}</option>`).join('');e.value=v;e.className=v===''?'':'on';return e};
-  set('d','日にち',D.map((_,k)=>[k,day(k)]),w.d);set('a','何時から',range(OPEN,close(w)-VISIT),w.a);
+  set('d','日にち',D.map((_,k)=>[k,day(k)]).filter(([k])=>can(k)),w.d);set('a','何時から',range(OPEN,close(w)-VISIT),w.a);
   set('z',w.a===''?'何時まで':'指定なし',w.a===''?[]:range(w.a+VISIT,close(w)),w.z).disabled=w.a===''});
  $('roles').innerHTML=R.map(r=>b('role',r,r,s.role===r)).join('');check()}
 // 年齢は15〜64歳と「65歳以上」から選ぶ
@@ -87,7 +92,7 @@ $('ag').innerHTML='<option value="">選択</option>'+[...Array(50)].map((_,i)=>`
 function check(){const miss=s.when.findIndex((q,i)=>!ok(q)&&(i===0||q.d!==''||q.a!=='')); // 第2・第3は空でよい。途中まで選んだ枠だけ止める
  const m=!s.shop?'店舗を選んでください':miss>=0?`第${miss+1}希望の${s.when[miss].d===''?'日にち':'時間'}を選んでください`:!s.role?'職種を選んでください':!$('nm').value.trim()?'お名前を入れてください':!$('ag').value?'年齢を選んでください':'';$('send').disabled=!!m;$('send').textContent=m||(auto?'この内容で送る':'LINEで送る')}
 $('form').onclick=e=>{const q=e.target.closest('[data-k]');if(!q)return;const{k,v}=q.dataset;
- if(k==='area')s.area=v;if(k==='shop')s.shop=v;if(k==='role')s.role=v;draw();
+ if(k==='area')s.area=v;if(k==='shop'){s.shop=v;s.when.forEach(w=>{if(w.d!==''&&!can(w.d))w.d=w.a=w.z=''})}if(k==='role')s.role=v;draw();
  [...$('form').querySelectorAll('[data-k]')].find(n=>n.dataset.k===k&&n.dataset.v===v)?.focus({preventScroll:true})};
 $('slots').onchange=e=>{const f=e.target.id[0],w=s.when[+e.target.id[1]];w[f]=e.target.value===''?'':+e.target.value;
  if(f==='d'&&w.d==='')w.a=w.z=''; // 日にちを消したら、その希望ごと取り消し
